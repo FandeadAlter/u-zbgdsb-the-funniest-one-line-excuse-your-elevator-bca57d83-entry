@@ -47,27 +47,70 @@ VARIANTS = [
     "laundry down alone.",
 ]
 
-# Scoring, against the judge's order of weights (detail/image, voice,
-# back-half punchline), each variant out of 5 per axis:
-#   1: detail 0, voice 2, punchline 0 -> generic, sinks.
-#   2: detail 4, voice 3, punchline 2 -> smell is vivid, ending flat.
-#   3: detail 3, voice 3, punchline 2 -> stock 'teach a lesson'.
-#   4: detail 5, voice 5, punchline 5 -> both-arrows habit, parental
-#      timeout, punchline is the whole back half.
-#   5: detail 4, voice 4, punchline 3 -> good, slower to parse.
-# Winner: variant 4, the only one where the stop itself is the joke's
-# mechanism rather than its setting.
+# Scoring against the judge's order of weights: concrete detail/image
+# first, then a convincing elevator voice, then a back-half punchline.
+# Each variant is scored out of 5 per criterion.
+CRITERIA_WEIGHTS = {
+    "detail_image": 3,
+    "elevator_voice": 2,
+    "back_half_punchline": 1,
+}
 
-LINE = VARIANTS[3]
+# Per-variant scores, in VARIANTS order:
+#   1: generic, sinks.
+#   2: smell is vivid, ending flat.
+#   3: stock 'teach a lesson'.
+#   4: both-arrows habit, parental timeout, punchline is the back half.
+#   5: good, slower to parse.
+VARIANT_SCORES = [
+    {"detail_image": 0, "elevator_voice": 2, "back_half_punchline": 0},
+    {"detail_image": 4, "elevator_voice": 3, "back_half_punchline": 2},
+    {"detail_image": 3, "elevator_voice": 3, "back_half_punchline": 2},
+    {"detail_image": 5, "elevator_voice": 5, "back_half_punchline": 5},
+    {"detail_image": 4, "elevator_voice": 4, "back_half_punchline": 3},
+]
+
+
+def score_variant(scores: dict) -> int:
+    """Weighted total for one variant's criterion scores."""
+    return sum(
+        CRITERIA_WEIGHTS[criterion] * value
+        for criterion, value in scores.items()
+    )
+
+
+def pick_winner() -> str:
+    """Return the highest-scoring variant.
+
+    Variant 4 wins: it is the only one where the stop itself is the
+    joke's mechanism rather than its setting.
+    """
+    best_index = max(
+        range(len(VARIANTS)),
+        key=lambda i: score_variant(VARIANT_SCORES[i]),
+    )
+    return VARIANTS[best_index]
+
+
+LINE = pick_winner()
+
+
+def self_check(line: str) -> None:
+    """Gate-check the winning line before it is printed.
+
+    Requirements: exactly one line, 1..160 characters, no surrounding
+    quotation marks, and first-person elevator voice (opens with "I "
+    and keeps the speaker present, e.g. "I wanted").
+    """
+    assert "\n" not in line, "must be exactly one line"
+    assert 1 <= len(line) <= 160, f"length {len(line)} exceeds 160"
+    assert not (line.startswith('"') and line.endswith('"'))
+    assert line.startswith("I "), "must open in first person"
+    assert " I " in line, "speaker must stay present in the line"
 
 
 def main() -> None:
-    # Gate check before printing: one line, 1..160 characters, no
-    # surrounding quotation marks, first person.
-    assert "\n" not in LINE
-    assert 1 <= len(LINE) <= 160, len(LINE)
-    assert not (LINE.startswith('"') and LINE.endswith('"'))
-    assert LINE.startswith("I ")
+    self_check(LINE)
     print(LINE)
 
 
